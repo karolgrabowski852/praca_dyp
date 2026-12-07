@@ -37,7 +37,7 @@
 
 \thispagestyle{empty}
 
-\includepdf{stronatytulowa}
+%\includepdf{stronatytulowa}
 
 \newpage{}
 
@@ -51,33 +51,30 @@
 \chapter*{Wstęp}
 \addcontentsline{toc}{chapter}{Wstęp}
 \markboth{\ Wstęp}{\rightmark}
-
-%pierwsza linijka - Rozdział Wstęp nienumerowany
-%druga linijka - dodanie Wstępu do Spisu treści
-%trzecia linijka - nagłówek w rozdziale Wstęp będzie miał treść "Wstęp".
+%pierwsza linijka -- Rozdział Wstęp nienumerowany
+%druga linijka -- dodanie Wstępu do Spisu treści
+%trzecia linijka -- nagłówek w rozdziale Wstęp będzie miał treść "Wstęp".
 \chapter{Omówienie koncepcji}
-
-
 \chapter{Technologie}
 
 W poniższym rozdziale dokonano przeglądu stosu technologicznego aplikacji. Skupiono się przede wszystkim na architekturze wdrożonych technologii, a także na mechanizmach ich działania. Celem tego rozdziału jest zarysowanie inżynieryjnych fundamentów wykorzystanych rozwiązań.
 
 \section{Backend}
-Głównym środowiskiem całego systemu jest warstwa serwerowa (backend). Jej rola sprowadza się nie tylko do bezpośredniej obsługi zapytań użytkowników czy generowania warstwy interfejsu. Odpowiada również za koordynację procesów asynchronicznych - zadań wysoce zasobożernych, które z racji swojej wagi oddelegowano w do osobnych procesów, aby uniknąć blokowania głównego wątku aplikacji.
+Głównym środowiskiem całego systemu jest warstwa serwerowa (backend). Jej rola sprowadza się nie tylko do bezpośredniej obsługi zapytań użytkowników czy generowania warstwy interfejsu. Odpowiada również za koordynację procesów asynchronicznych -- zadań wysoce zasobożernych, które z racji swojej wagi oddelegowano w do osobnych procesów, aby uniknąć blokowania głównego wątku aplikacji.
 
 \subsection{Python}
-Do implementacji logiki biznesowej wykorzystano język Python. Jako język interpretowany nie kompiluje on kodu źródłowego prosto do instrukcji sprzętowych procesora. Translacja zachodzi do postaci uniwersalnego kodu bajtowego (bytecode), przetwarzanego następnie przez maszynę wirtualną  \cite{PythonBytecode}. Istotnym elementem tej architektury jest Global Interpreter Lock (GIL). Pilnuje on, by w danej chwili instrukcje języka wykonywał tylko jeden wątek systemowy.
-Chroni to przed jednoczesnym operowaniem na tych samych obiektach, ale uniemożliwia zrównoleglenie obliczeń na procesorach wielordzeniowych w zadaniach obciążających procesor (CPU-bound). Ciężkie obliczenia trzeba wtedy wyprowadzić poza główny proces, do systemu kolejkowego lub osobnych procesów. Przy operacjach wejścia/wyjścia (I/O-bound), takich jak zapytania sieciowe, GIL jest zwalniany \cite{PythonThreads}.
+Do implementacji logiki biznesowej wykorzystano język Python. Jako język interpretowany nie kompiluje on kodu źródłowego prosto do instrukcji sprzętowych procesora. Translacja zachodzi do postaci uniwersalnego kodu bajtowego (bytecode), przetwarzanego następnie przez maszynę wirtualną  \cite{PythonBytecode}. Istotnym elementem tej architektury jest Global Interpreter Lock (GIL). Mechanizm ten zapewnia, że tylko jeden wątek systemowy wykonuje instrukcje języka w danym momencie.
+Choć zabezpiecza to przed operowaniem na tych samych obiektach w jednym momencie, jednocześnie uniemożliwia zrównoleglenie obliczeń na procesorach wielordzeniowych dla zadań obciążających procesor (CPU-bound). W takich przypadkach ciężkie operacje obliczeniowe muszą być wyprowadzane poza główny proces i kierowane do systemów kolejkowych lub osobnych procesów. Warto jednak zaznaczyć, że podczas operacji wejścia/wyjścia (I/O-bound), takich jak zapytania sieciowe, blokada GIL jest zwalniana \cite{PythonThreads}.
 
 
 \subsubsection{Django}
-Fundament serwera oparto na pythonowym frameworku Django, wdrażającym architektoniczny wzorzec MVT (Model-View-Template) \cite{DjangoMVT_GfG}. Podział ten rozdziela odpowiedzialności w systemie. Model opisuje strukturę tabel w bazie, Widok (View) zawiera procesowanie zapytań oraz reguły biznesowe, a Szablon (Template) odpoaiwada za prezentację danych. Za komunikację z relacyjną bazą odpowiada moduł ORM (Object-Relational Mapping). Zamiast pisać zapytania SQL, operacja odbywa się na obiektach, które silnik tłumaczy na natywny język bazy danych. Istotną optymalizacją Django ORM jest leniwa ewaluacja. Zdefiniowanie zapytania w kodzie nie łączy się z serwerem bazodanowym, a odczyt zachodzi dopiero wtedy, gdy aplikacja sięga po rekordy, co pozwala na bardziej wydajne zarządzanie pamięcią.
+Fundament serwera oparto na pythonowym frameworku Django, wdrażającym architektoniczny wzorzec MVT (Model-View-Template) \cite{DjangoMVT_GfG}. Taki podział separuje poszczególne odpowiedzialności systemu. Struktura tabel bazy danych definiowana jest przez Model, warstwa reguł biznesowych jest zdefiniowana w Widoku (View), natomiast Szablon (Template) determinuje docelowy format prezentacji danych. Komunikacja między warstwą aplikacyjną a relacyjną bazą odbywa się za pośrednictwem modułu ORM (Object-Relational Mapping). Koncept ten upraszcza budowanie klasycznych zapytań SQL i zastępuje je pracą na obiektach, które silnik automatycznie tłumaczy na natywny język bazy danych. Należy tu podkreślić kluczową optymalizację wbudowaną w moduł Django ORM -- leniwą ewaluację. Sama definicja zapytania w kodzie nie wyzwala jeszcze fizycznego połączenia z serwerem bazodanowym. Operacja odczytu następuje dokładnie w momencie, w którym aplikacja faktycznie żąda dostępu do wybranych rekordów, co skutecznie niweluje niepotrzebne obciążenie pamięci.
 
 \subsection{OAuth}
-Weryfikacja uprawnień opiera się między innymi na standardzie OAuth 2.0 \cite{Hardt2012}. Aplikacja nie musi przechowywać haseł do zewnętrznych kont. Po jednorazowej autoryzacji otrzymuje w tokeny, czyli unikalne ciągi znaków. Wyróżnia się dwa rodzaje tokenów. Krótkoterminowe dostępowe (access tokens) autoryzują pojedyncze akcje i zaszyfrowane odświeżające (refresh tokens), które pozwalają automatycznie uzyskać nowe uprawnienia dostępowe, bez ponownego wpisywania hasła przez użytkownika.
+Weryfikacja uprawnień opiera się między innymi na standardzie OAuth 2.0 \cite{Hardt2012}. Aplikacja docelowa nie archiwizuje żadnych bezpośrednich poświadczeń logowania zewnętrznych kont. Zamiast tego, po jednorazowej autoryzacji tożsamości, system otrzymuje unikalne ciągi znaków – tokeny. Architektura ta rozróżnia ich dwa fundamentalne typy. Krótkoterminowe tokeny dostępowe (access tokens) autoryzują konkretne akcje. Z kolei zaszyfrowane tokeny odświeżające (refresh tokens) służą do automatycznego i całkowicie bezpiecznego odtwarzania nowych uprawnień dostępowych bez angażowania użytkownika w wpisywanie hasła.
 
 \subsubsection{Google Cloud Console}
-Źródłem surowych danych są zewnętrzne interfejsy programistyczne (API) z ekosystemu Google.
+Zewnętrzne interfejsy programowania aplikacji (API) z ekosystemu Google pełnią funkcję dostawców surowych danych.
 
 \begin{itemize}
 \item \textbf{Gmail API:} Rozwiązanie to diametralnie wypiera konieczność utrzymywania połączeń SMTP (Simple Mail Transfer Protocol) \cite{Klensin2008}, narzucając w to miejsce komunikację opartą o paradygmat REST. Konstrukcja samego ładunku wiadomości bazuje na standardzie MIME (Multipurpose Internet Mail Extensions) \cite{Freed1996}; umożliwia to elastyczne i hierarchiczne zagnieżdżanie w jednym pakiecie czystego tekstu, kodu HTML oraz załączników. Przed transmisją sieciową wszystkie struktury binarne są deterministycznie kodowane do postaci tekstowej Base64 \cite{Josefsson2006}, gwarantując bezpieczny transfer przez węzły pośredniczące.
@@ -85,22 +82,22 @@ Weryfikacja uprawnień opiera się między innymi na standardzie OAuth 2.0 \cite
 \end{itemize}
 
 \subsection{Celery}
-Długotrwałe i powtarzalne procesy mogą być wyprowadzane do dedykowowanego menedżera zadań Celery \cite{Celery2026}. Środowisko to realizuje klasyczny dla systemów rozproszonych wzorzec producent-konsument. Nadrzędna aplikacja webowa (jako producent) generuje tylko definicję zadania, odsyłając ją do kolejki. Fizyczna egzekucja kodu to zadanie tzw. workerów (konsumentów). Opierają się one o mechanizm systemowy pre-forking - tworzenie kopii głównego procesu bezpośrednio w układzie pamięci systemu Linux. Taka separacja zasobów omija restrykcje pythonowego mechanizmu GIL. Architektura pozwala na współbieżne wykonywanie czasochłonnych operacji bez zauważalnego wpływu na responsywność głównej części aplikacji.
+Długotrwałe i powtarzalne procesy (masowa wysyłka powiadomień e-mail czy web-scrapping) wyprowadzono do dedykowowanego menedżera zadań Celery \cite{Celery2026}. Środowisko to realizuje klasyczny dla systemów rozproszonych wzorzec producent-konsument. Nadrzędna aplikacja webowa (jako producent) generuje tylko definicję zadania, odsyłając ją do kolejki. Fizyczna egzekucja kodu to zadanie tzw. workerów (konsumentów). Opierają się one o mechanizm systemowy pre-forking -- tworzenie kopii głównego procesu bezpośrednio w układzie pamięci systemu Linux. Taka separacja zasobów omija restrykcje pythonowego mechanizmu GIL. Architektura pozwala na współbieżne wykonywanie czasochłonnych operacji bez zauważalnego wpływu na responsywność głównej części aplikacji.
 
 \section{Bazy Danych}
-Zarządzanie stanem aplikacji odbywa się za pomocą baz danych należących do dwóch kategorii. Relacyjne dyskowe bazy danych gwarantują trwałość informacji. Z kolei struktury działające wyłącznie w pamięci RAM drastycznie redukują wąskie gardła wywoływane przez mechanikę dysków twardych.
+Zarządzanie trwałym stanem aplikacji rozbito na dwie kategorie baz danych. Relacyjne dyskowe bazy danych gwarantują trwałość informacji. Z kolei struktury działające wyłącznie w pamięci RAM drastycznie redukują wąskie gardła wywoływane przez mechanikę dysków twardych.
 
 \subsection{Postgres}
 Wykorztanym w aplikacji systemem relacyjnych bazy danych jest PostgreSQL. Rozwiązanie to stosuje standard ACID (Atomicity, Consistency, Isolation, Durability) \cite{Haerder1983}, dzięki temu żadna przerwa w zasilaniu czy awaria jądra systemu nie pozostawi bazy danych z połowicznie zapisanymi, uszkodzonymi tabelami. Przy wysokiej współbieżności obciążeń, baza świetnie radzi sobie dzięki implementacji MVCC (Multiversion Concurrency Control), która oddziela zapisywanie od odczytu dziejące się w jednym momencie \cite{PostgresMVCC_71}.
 
 \subsection{Redis}
-W roli brokera błyskawicznych operacji na zadaniach wykorzystano system Redis \cite{RedisOverview}. Jest to magazyn typu klucz-wartość, który trzyma całą strukturę danych w pamięci RAM (in-memory). Pominięcie dysku twardego skraca opóźnienia do ułamków milisekund. Redis pracuje przy tym jednowątkowo, więc modyfikacje wykonują się atomowo, jedna po drugiej. Znika w ten sposób problem race condition: dwa niezależne procesy nie nadpiszą wartości tej samej zmiennej w tej samej mikrosekundzie.
+W roli brokera błyskawicznych operacji na zadaniach wykorzystano system Redis \cite{RedisOverview}. Jako specyficzny magazyn klucz-wartość, utrzymuje on całą strukturę danych rezydentnie w pamięci RAM (in-memory). Ominięcie dysku twardego pozwala zmniejszyć opóźnienia do zaledwie ułamków milisekund. Redis operuje natywnie w trybie jednowątkowym, co wymusza atomowe modyfikacje (jedna ściśle po drugiej). Taka koncepcja całkowicie eliminuje programistyczny problem race condition, uniemożliwiając sytuację, w której dwa niezależne procesy nadpisują wartość tej samej zmiennej w dokładnie tej samej mikrosekundzie.
 
 \subsection{RabbitMQ}
-Procesem routingu komunikatów dystrybuowanych do kolejek w tle zarządza RabbitMQ. Broker ten implementuje protokół AMQP (Advanced Message Queuing Protocol) \cite{OASIS2012}. Centralnym punktem jest tu węzeł wymiany (Exchange). Sprawdza on etykiety w nagłówkach przychodzących pakietów i na tej podstawie kieruje je do właściwych kolejek. Komunikaty zapisywane są na nośniku trwałym (durability), a całość opiera się na protokole potwierdzeń. Dopóki Celery nie odeśle sygnału o poprawnym wykonaniu zadania, zostaje ono w kolejce.
+Procesem routingu komunikatów dystrybuowanych do kolejek w tle zarządza RabbitMQ. Broker ten implementuje protokół AMQP (Advanced Message Queuing Protocol) \cite{OASIS2012}. Mechanika działania skupia się wokół centralnego węzła wymiany (Exchange), który weryfikuje etykiety nagłówków przychodzących pakietów i dynamicznie kieruje je do docelowych torów wejściowych. Stan komunikatów jest replikowany na nośnik stały (durability), a sam system polega na ścisłym protokole potwierdzeń. Dopóki proces Celery jawnie nie odeśle sygnału o bezbłędnym przetworzeniu paczki, zadanie po prostu nie opuści kolejki.
 
 \section{Frontend}
-Komponenty warstwy prezentacji działają po stronie przeglądarki klienta. To jej silnik zamienia surowy kod na obiekty graficzne i zarządza przy tym asynchronicznymi żądaniami.
+Komponenty warstwy prezentacji uruchamiane są docelowo w przeglądarce klienta. To właśnie silnik przeglądarki podejmuje się renderowania surowego kodu na czytelne obiekty graficzne, koordynując przy tym środowisko asynchronicznych żądań.
 
 \subsection{JavaScript}
 Za dynamikę i logikę po stronie okna przeglądarki odpowiada JavaScript. Całość bazuje w tym przypadku na pętli zdarzeń (Event Loop) \cite{MDN_EventLoop}. Ze względu na rygorystycznie jednowątkowy charakter środowiska wykonawczego, synchroniczne obciążenia mogłyby natychmiast zamrozić widok. W celu uniknięcia tego problemu wykorzystywane jest delegowanie żądań sieciowych do asynchronicznych API oraz wykorzystanie mechanizmu obietnic (Promises). Interpreter rejestruje prośbę, płynnie powraca do nasłuchiwania interakcji użytkownika, a po odebraniu pakietów danych ze zdalnego serwera – aktualizuje wyłącznie wskazany sektor interfejsu.
@@ -121,13 +118,107 @@ Pierwszą warstwą między otwartym internetem a systemem jest Nginx – serwer 
 Domeną uwierzytelniania kryptograficznego zarządza Certbot \cite{CertbotAbout}. Moduł ten komunikuje się z zewnętrznymi instytucjami certyfikującymi na bazie otwartego protokołu ACME. Urząd weryfikujący prosi system o wystawienie, pod w pełni kontrolowaną ścieżką URL, specjalnego pliku. Jeśli własność domeny zostanie w ten sposób udowodniona, system generuje parę nowoczesnych kluczy asymetrycznych. To one odpowiadają za zestawienie chronionego tunelu TLS \cite{RFC8446}, który kategorycznie eliminuje możliwość podsłuchu pakietów sieciowych w transporcie.
 
 \subsection{Gunicorn}
-Za tłumaczenie ruchu z  serwera Nginx do frameworka Django odpowiedzialny jest serwer Gunicorn. Jego mechanika oparta jest o model master-worker. Główna instancja (zarządca) jedynie nadzoruje system, podczas gdy właściwa pula sub-procesów realizuje zadania obliczeniowe. Wystąpienie usterki i zawieszenie się jednego z workerów skutkuje tym, że zarządca pozbywa się go i natychmiast powołuje do życia świeży proces. Dzięki temu anomalie w kodzie nie generują globalnych przestojów \cite{Doridoro2024Gunicorn}.
+Za tłumaczenie ruchu z brzegowego serwera Nginx prosto na struktury frameworka Django odpowiedzialny jest serwer Gunicorn. Jego mechanika oparta jest o model master-worker. Główna instancja (zarządca) jedynie nadzoruje system, podczas gdy właściwa pula sub-procesów realizuje zadania obliczeniowe. Wystąpienie usterki i zawieszenie się jednego z workerów skutkuje tym, że zarządca pozbywa się go i natychmiast powołuje do życia świeży proces. Dzięki temu anomalie w kodzie nie generują globalnych przestojów \cite{Doridoro2024Gunicorn}.
 
 \subsection{Docker}
 Warstwa wdrożeniowa w całości opiera się na technologii konteneryzacji Docker \cite{Docker2026}. Klasyczne maszyny wirtualne zmuszone są emulować całą warstwę sprzętową wraz z ciężkim systemem operacyjnym. Kontenery współdzielą jedno jądro systemu Linux z fizycznym hostem. Izolacja środowiska wymuszana jest tu dwiema wbudowanymi funkcjami jądra. Mechanizm przestrzeni nazw (namespaces) odpowiadają za izolację zasobów jądra systemu. Równolegle mechanizm grup kontrolnych (cgroups) ustala twarde, nieprzekraczalne szlabany na utylizację CPU oraz RAM-u. Zapobiega to całkowicie sytuacji, w której wyciek pamięci doprowadza do zawieszenia całej maszyny.
 
 \subsubsection{Docker Compose}
 Za orkiestrację tego złożonego klastra odpowiada narzędzie Docker Compose. Na podstawie deklaratywnego pliku konfiguracyjnego, jest ono w stanie podnieść całe środowisko jedną komendą. Najważniejszą funkcjonalnością jest tu tworzenie wirtualnej, izolowanej sieci mostkowej (bridge network) wyposażonej we własny serwer DNS. Komponenty nigdy nie rozmawiają ze sobą ujawniając adresy IP globalnemu światu, ale robią to lokalnie, bazując na nazwach usług. Silnik Compose dodatkowo egzekwuje surowy graf zależności startowych. Kontener eksponujący aplikację wdroży się i zacznie przyjmować zapytania dopiero w chwili, gdy z serwera bazodanowego i brokera kolejek spłynie sygnał o gotowości do podjęcia pracy.
+
+
+
+\chapter{Charakterystyka i architektura systemu}
+
+\section{Cel i zakres systemu}
+
+Celem aplikacji GeoLeads Mailer jest uzyskanie kontaktu z potencjalnymi kontaktami biznesowymi przez połączenie wyszukiwania geograficznego z pozyskiwaniem adresów poczty elektronicznej i wysyłką maili do zebranych adresatów. Użytkownik określa obszar na mapie oraz wybiera kategorię działalności, a system pobiera odpowiadające jej obiekty z danych OpenStreetMap. Następnie dostępne informacje kontaktowe mogą zostać uzupełnione o adresy znalezione na stronach internetowych przedsiębiorstw i wykorzystane podczas wysyłania wiadomości za pośrednictwem konta Gmail.
+
+Kontakt biznesowy, określany z angielskiego terminem \emph{lead}, rozumie się w niniejszej pracy podmiot, którego dane pozwalają na możliwość nawiązania relacji. Samo wystąpienie przedsiębiorstwa w wynikach wyszukiwania nie oznacza jednak, że jest ono zainteresowane ofertą ani że przekazanie mu informacji handlowej jest automatycznie dopuszczalne. Ocena przydatności kontaktu i warunków jego wykorzystania pozostaje po stronie użytkownika.
+
+\section{Analiza istniejących rozwiązań}
+
+Na rynku dostępne są narzędzia wspomagające wyszukiwanie potencjalnych klientów i kontakt z nimi. Dla określenia miejsca projektowanej aplikacji przeanalizowano dwa przykładowe rozwiązania: Hunter oraz Outscraper. Wyboru dokonano ze względu na ich związek z wyszukiwaniem podmiotów, pozyskiwaniem danych kontaktowych lub przygotowaniem komunikacji. Porównanie oparto na publicznie dostępnych opisach dostawców, a nie na niezależnych testach skuteczności. Przyjęto następujące kryteria: sposób identyfikacji podmiotów, źródło lub sposób pozyskania danych kontaktowych, dostępne formy komunikacji oraz miejsce kryterium lokalizacji w procesie wyszukiwania.
+
+
+\subsection{Hunter}
+
+Hunter udostępnia narzędzia służące do wyszukiwania i weryfikacji adresów e-mail oraz prowadzenia komunikacji z potencjalnymi klientami. Według informacji dostawcy funkcja Domain Search pozwala wyszukiwać dane kontaktowe na podstawie nazwy przedsiębiorstwa lub jego witryny, a Email Finder wspomaga wyszukiwanie adresu na podstawie danych osoby. Platforma oferuje również wyszukiwanie przedsiębiorstw, weryfikację adresów oraz sekwencje wiadomości \cite{HunterPlatform}.
+
+GeoLeads Mailer również łączy gromadzenie danych kontaktowych z wysyłką, lecz zastosowano w nim inny punkt wyjścia: wyszukanie obiektów w wybranym obszarze, a następnie pobranie dostępnych adresów z danych OpenStreetMap i stron internetowych. Walidacja adresów w aplikacji autorskiej dotyczy ich formatu; nie jest to odpowiednik usługi weryfikującej, czy skrzynka istnieje lub może odbierać wiadomości. W związku z tym poprawny składniowo adres nie powinien być traktowany jako adres o potwierdzonej dostarczalności.
+
+\subsection{Outscraper}
+
+Outscraper oferuje narzędzie do pozyskiwania danych o lokalnych przedsiębiorstwach z Google Maps. Według opisu dostawcy pozwala ono uzyskać między innymi nazwy, adresy, numery telefonów, adresy email, a wyniki mogą zostać wyeksportowane między innymi do formatów CSV i JSON \cite{OutscraperMaps}.
+
+Podobieństwo do GeoLeads Mailer polega na wykorzystaniu danych o lokalizacji firm w procesie pozyskiwania kontaktów. Różnią się natomiast źródła danych oraz zakres analizowanego procesu: aplikacja autorska korzysta z OpenStreetMap i udostępnia w tym samym interfejsie przygotowanie wysyłki przez Gmail, ale nie udostępnia narzędzi eksportu danych.
+
+
+
+\subsection{Wnioski z porównania}
+
+Przeanalizowane rozwiązania przedstawiają odmienne podejścia do tego samego obszaru zastosowań. Hunter łączy identyfikację i weryfikację adresów z komunikacją e-mail, a analizowana usługa Outscraper skupia się na pozyskiwaniu i wzbogacaniu danych o lokalnych obiektach. GeoLeads Mailer łączy wyznaczenie obszaru na mapie, wyszukiwanie firm w danych OpenStreetMap, pozyskanie dostępnych adresów i zlecenie wysyłki z konta Gmail.
+
+DO UZUPEŁNIENIA!!!
+
+\section{Użytkownicy i zewnętrzne komponenty systemu}
+
+Aplikacja obsługuje dwa typy użytkowników. Pierwszy z nich ma dostęp do wszystkich funkcji systemu, w tym wyszukiwania firm oraz wysyłania wiadomości e-mail. Aby korzystać z tych funkcji, użytkownik musi przejść autoryzację za pomocą OAuth i udzielić aplikacji zgody na wysyłanie wiadomości z wykorzystaniem swojego konta Gmail.
+
+Drugim typem jest konto administratora. Umożliwia ono korzystanie z funkcji wyszukiwania firm, jednak nie pozwala na wysyłanie wiadomości e-mail, ponieważ nie jest powiązane z kontem Gmail.
+
+W dalszym opisie działania systemu przyjęto perspektywę zwykłego użytkownika, który autoryzuje dostęp do Gmail API za pomocą OAuth i może wysyłać wiadomości z własnego konta Gmail. Konto administratora, które nie ma powiązanej skrzynki Gmail i nie korzysta z funkcji wysyłania wiadomości, nie jest uwzględniane w omawianiu tego procesu.
+
+Aplikacja korzysta również z kilku usług zewnętrznych. OpenStreetMap dostarcza dane mapowe, a Overpass API umożliwia wyszukiwanie przedsiębiorstw na określonym obszarze. Adresy e-mail są pozyskiwane ze stron internetowych wyszukanych przedsiębiorstw. Usługi Google są wykorzystywane do autoryzacji użytkownika oraz wysyłania wiadomości za pośrednictwem Gmail API.
+
+
+
+DO UZUPEŁNIENIA!!!
+\section{Architektura wysokiego poziomu}
+
+System został zaprojektowany jako aplikacja internetowa. Użytkownik korzysta z niej za pośrednictwem przeglądarki, ale główne operacje odbywają się po stronie serwera. W architekturze można wyróżnić następujące elementy:
+
+\begin{itemize}
+\item \textbf{Interfejs użytkownika} -- odpowiada za wyświetlanie mapy, formularza wyszukiwania, listy wyników oraz formularza przygotowania wiadomości. Umożliwia użytkownikowi wprowadzanie danych i prezentuje wyniki operacji.
+\item \textbf{Aplikacja serwerowa} -- obsługuje żądania użytkownika, weryfikuje jego uprawnienia i poprawność przekazanych danych. Odpowiada również za komunikację z zewnętrznymi serwisami, zapisywanie wyników wyszukiwania oraz zlecanie zadań wykonywanych w tle.
+\item \textbf{Bazy danych i pamięć podręczna} -- relacyjna baza danych przechowuje informacje o użytkownikach, zapytaniach i wyszukanych przedsiębiorstwach, natomiast w pamięci podręcznej przechowywane są tymczasowo wyniki zapytań do Overpass API, aby ograniczyć ponowne pobieranie tych samych danych.
+\item \textbf{System przetwarzania zadań w tle} -- odpowiada za pozyskiwanie adresów e-mail ze stron internetowych oraz wysyłanie wiadomości. Operacje te wykonywane są niezależnie od obsługi żądań przeglądarki, przez wykorzystanie dedykowanych kolejek zadań
+\item \textbf{Usługi zewnętrzne} -- zaliczają się do nich OpenStreetMap, Overpass API, witryny internetowe przedsiębiorstw oraz usługi Google wykorzystywane do uwierzytelniania i wysyłania wiadomości.
+\end{itemize}
+
+Przeglądarka komunikuje się z aplikacją serwerową, która korzysta z bazy danych i Overpass API podczas wyszukiwania przedsiębiorstw. Znalezione firmy, które posiadają własne witryny internetowe, mogą zostać przekazane do dalszego wyszukiwania adresów e-mail. Zadanie to wykonywane jest w tle, a uzyskane wyniki zapisywane są w bazie danych.
+
+Wysyłanie wiadomości stanowi osobny proces. Przygotowane przez użytkownika wiadomości są przekazywane do kolejki zadań, skąd pobiera je odpowiedni proces roboczy (ang. worker). Następnie wiadomości wysyłane są za pośrednictwem Gmail API.
+
+\section{Główne funkcjonalności}
+
+\subsection{Uwierzytelnienie i autoryzacja wysyłki}
+
+Użytkownik może rozpocząć pracę przez zalogowanie się za pomocą konta Google. Mechanizm ten służy identyfikacji użytkownika w aplikacji i powiązaniu go z zapisanymi wyszukiwaniami. Wysyłanie wiadmości wymaga ponadto oddzielnego upoważnienia do korzystania z Gmail API. W tym celu aplikacja żąda zakresu uprawnień \texttt{gmail.send}, który pozwala na wysyłania wiadomości w imieniu użytkownika, ale nie daje aplikacji kontroli nad innymi funkcjami poczty użytkownika\cite{GmailScopes}.
+
+Rozdzielenie logowania i autoryzacji wysyłki pozwala na sprawdzenie aplikacji bez konieczności dawania jej uprawnień związanych z kontem poczty Gmail. Poświadczenia niezbędne do korzystania z Gmail API są przechowywane w postaci zaszyfrowanej w bazie danych. Ich ochrona zależy również od właściwego zabezpieczenia kluczy i konfiguracji środowiska.
+
+\subsection{Wyszukiwanie przedsiębiorstw na mapie}
+
+Użytkownik wskazuje na mapie obszar w formie wielokąta lub prostokąta oraz wybiera kategorię działalności. Dostępne są między innymi kategorie firm informatycznych, biur rachunkowych, kancelarii prawnych i biur architektonicznych. 
+
+Wyszukiwanie rozpoczyna się od pobrania obiektów odpowiadających kryterium kategorii lub nazwy w prostokącie otaczającym wskazany obszar. Następnie aplikacja uwzględnia rzeczywistą geometrię zwróconych obiektów i ogranicza wyniki do zaznaczonego wielokąta. Zależnie od danych źródłowych wynik może zawierać nazwę, lokalizację, adres, numer telefonu, witrynę oraz adres e-mail.
+
+Interfejs przedstawia wyniki w postaci listy i oznaczeń na mapie. Dane zapisywane są wraz z informacją o wykonanym wyszukiwaniu, co pozwala wykorzystać je w dalszej części procesu.
+
+\subsection{Pozyskiwanie danych kontaktowych}
+
+Adresy poczty elektronicznej mogą pochodzić bezpośrednio z danych OpenStreetMap lub zostać odnalezione na stronie internetowej przedsiębiorstwa. Jeżeli wyszukany obiekt ma adres witryny, aplikacja przeprowadza jej analizę w tle. Przeszukiwane są dostępne strony, w tym podstrony, które mogą zawierać informacje kontaktowe. Odnalezione adresy podlegają walidacji formatu i jeśli spełniają warunki są dopisywane do danych przedsiębiorstwa. 
+
+Proces pozyskiwania adresów e-mail zależy od dostępności strony, sposobu publikacji jej treści oraz możliwości odczytu podstron. Przed pobraniem strony system sprawdza plik \texttt{robots.txt} w jej domenie. Plik ten określa, do których ścieżek serwisu roboty mogą lub nie mogą uzyskiwać dostępu. Jeśli reguły zabraniają pobrania danej strony, narzędzie do ekstrakcji danych ją pomija. Brak odnalezionego adresu nie stanowi dowodu, że firma nie posiada poczty elektronicznej, a znalezienie adresu nie potwierdza jego aktualności ani przynależności do konkretnego podmiotu.
+
+\subsection{Przygotowanie i zlecanie wysyłki}
+
+W widoku wysyłki użytkownik może wybrać jedno lub więcej zapisanych wyszukiwań, a następnie wskazać dostępne adresy odbiorców. Istnieje również możliwość wprowadzenia dodatkowych adresów. Formularz pozwala podać temat i treść wiadomości, dołączyć pliki oraz określić odstęp między kolejnymi wiadomościami. Przed przekazaniem żądania do realizacji aplikacja sprawdza dane wejściowe i eliminuje powtarzające się adresy.
+
+Po zatwierdzeniu formularza wiadomości są przekazywane do kolejki zadań, a ich wysyłka odbywa się za pośrednictwem Gmail API. Użytkownik otrzymuje informację o liczbie wiadomości przyjętych do kolejki. Komunikat ten nie jest potwierdzeniem, że wszystkie wiadomości zostały wysłane, dostarczone lub odczytane. Czas realizacji i powodzenie operacji zależą między innymi od dostępności komponentów systemu, ważności uprawnień oraz ograniczeń dostawcy poczty.
+
+
 
 \chapter*{Podsumowanie}
 \addcontentsline{toc}{chapter}{Podsumowanie}
